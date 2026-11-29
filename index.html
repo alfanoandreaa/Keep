@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="keep">
+  <meta name="description" content="keep, il tuo password manager personale">
+  <title>keep</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="lock" class="lock" hidden>
+    <div class="lock-box">
+      <p class="logo logo-big">keep</p>
+
+      <form id="setup-form" class="stack" hidden novalidate>
+        <h1 class="lock-title">crea la password master</h1>
+        <p class="muted">cifra tutti i tuoi dati su questo dispositivo. usala solo qui.</p>
+        <label class="field-label" for="setup-pass">password master</label>
+        <input id="setup-pass" class="input" type="password" autocomplete="off" minlength="8" required>
+        <label class="field-label" for="setup-pass2">ripeti la password</label>
+        <input id="setup-pass2" class="input" type="password" autocomplete="off" minlength="8" required>
+        <div class="warning" role="note">
+          <strong>importante:</strong> se perdi la password master i dati non si possono recuperare in nessun modo. scegline una lunga che ricordi.
+        </div>
+        <label class="check">
+          <input id="setup-ok" type="checkbox">
+          <span>ho capito, la password non è recuperabile</span>
+        </label>
+        <p id="setup-error" class="error" role="alert"></p>
+        <button class="btn btn-primary btn-wide" type="submit">crea</button>
+        <button class="btn btn-link" type="button" data-go="restore">ripristina da un backup</button>
+      </form>
+
+      <form id="unlock-form" class="stack" hidden novalidate>
+        <h1 class="sr-only">sblocca keep</h1>
+        <label class="field-label" for="unlock-pass">password master</label>
+        <input id="unlock-pass" class="input" type="password" autocomplete="off" required>
+        <p id="unlock-error" class="error" role="alert"></p>
+        <button class="btn btn-primary btn-wide" type="submit">sblocca</button>
+        <button class="btn btn-link" type="button" data-go="restore">ripristina da un backup</button>
+      </form>
+
+      <form id="restore-form" class="stack" hidden novalidate>
+        <h1 class="lock-title">ripristina da un backup</h1>
+        <p class="muted">scegli il file di backup e scrivi la password master usata quando l'hai creato. diventerà la password master di questo dispositivo.</p>
+        <label class="field-label" for="restore-file">file di backup</label>
+        <input id="restore-file" class="input input-file" type="file" accept=".json,application/json">
+        <label class="field-label" for="restore-pass">password del backup</label>
+        <input id="restore-pass" class="input" type="password" autocomplete="off">
+        <p id="restore-note" class="warning" hidden>i dati attuali su questo dispositivo verranno sostituiti.</p>
+        <p id="restore-error" class="error" role="alert"></p>
+        <button class="btn btn-primary btn-wide" type="submit">ripristina</button>
+        <button class="btn btn-link" type="button" data-go="back">indietro</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <p class="logo">keep</p>
+      <div class="top-actions">
+        <button id="settings-btn" class="btn btn-ghost" type="button">backup</button>
+        <button id="lock-btn" class="btn btn-ghost" type="button">blocca</button>
+        <button id="new-btn" class="btn btn-primary btn-new" type="button">+ nuova voce</button>
+      </div>
+    </header>
+    <div class="layout">
+      <section class="side" aria-label="voci">
+        <div class="side-tools">
+          <label class="sr-only" for="search">cerca</label>
+          <input id="search" class="input input-search" type="search" placeholder="cerca" autocomplete="off" spellcheck="false">
+          <div id="filters" class="chips" role="radiogroup" aria-label="filtra per categoria"></div>
+        </div>
+        <ul id="list" class="list"></ul>
+      </section>
+      <section id="pane" class="pane" aria-live="polite"></section>
+    </div>
+  </div>
+
+  <dialog id="confirm-dialog" class="sheet">
+    <h2 id="confirm-title" class="sheet-title"></h2>
+    <p id="confirm-text" class="muted"></p>
+    <div class="sheet-actions">
+      <button id="confirm-no" class="btn btn-soft" type="button">annulla</button>
+      <button id="confirm-yes" class="btn btn-primary" type="button">ok</button>
+    </div>
+  </dialog>
+
+  <dialog id="gen-dialog" class="sheet">
+    <h2 class="sheet-title">genera password</h2>
+    <output id="gen-out" class="gen-out mono" aria-live="polite"></output>
+    <div class="gen-row">
+      <label for="gen-len">lunghezza</label>
+      <span id="gen-len-value" class="gen-len-value">20</span>
+    </div>
+    <input id="gen-len" class="range" type="range" min="8" max="64" value="20">
+    <label class="check"><input id="gen-num" type="checkbox" checked><span>numeri</span></label>
+    <label class="check"><input id="gen-sym" type="checkbox" checked><span>simboli</span></label>
+    <div class="sheet-actions">
+      <button id="gen-again" class="btn btn-soft" type="button">rigenera</button>
+      <button id="gen-use" class="btn btn-primary" type="button">usa questa</button>
+    </div>
+    <button id="gen-close" class="btn btn-link btn-wide" type="button">annulla</button>
+  </dialog>
+
+  <dialog id="settings-dialog" class="sheet">
+    <h2 class="sheet-title">backup</h2>
+    <div class="warning" role="note">
+      il backup è l'unico modo per recuperare le tue voci se cambi dispositivo o se il browser cancella i dati. esportalo spesso e tienilo in un posto sicuro (es. icloud drive).
+    </div>
+    <dl class="info">
+      <div><dt>ultimo backup</dt><dd id="info-backup">mai</dd></div>
+      <div><dt>voci</dt><dd id="info-count">0</dd></div>
+      <div><dt>archiviazione persistente</dt><dd id="info-persist">non garantita</dd></div>
+    </dl>
+    <div class="stack">
+      <button id="export-btn" class="btn btn-primary btn-wide" type="button">esporta backup cifrato</button>
+      <button id="import-btn" class="btn btn-soft btn-wide" type="button">importa backup</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+      <button id="settings-close" class="btn btn-link btn-wide" type="button">chiudi</button>
+    </div>
+  </dialog>
+
+  <dialog id="import-dialog" class="sheet">
+    <form id="import-form" class="stack" novalidate>
+      <h2 class="sheet-title">importa backup</h2>
+      <p class="warning">tutte le voci attuali (<span id="import-count">0</span>) verranno sostituite da quelle del backup. la password master resta quella attuale.</p>
+      <label class="field-label" for="import-pass">password del backup</label>
+      <input id="import-pass" class="input" type="password" autocomplete="off">
+      <p id="import-error" class="error" role="alert"></p>
+      <div class="sheet-actions">
+        <button id="import-cancel" class="btn btn-soft" type="button">annulla</button>
+        <button class="btn btn-danger" type="submit">sostituisci</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="lock-box">keep ha bisogno di javascript.</p></noscript>
+</body>
+</html>
