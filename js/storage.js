@@ -41,3 +41,15 @@ export async function ask_persist() {
   } catch (e) {}
   return false;
 }
+
+export function load_bio() {
+  return run("readonly", (s) => s.get("bio"));
+}
+
+export function save_bio(record) {
+  return run("readwrite", (s) => s.put(record, "bio"));
+}
+
+export function delete_bio() {
+  return run("readwrite", (s) => s.delete("bio"));
+}

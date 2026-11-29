@@ -374,6 +374,11 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.4; }
 .sheet[open] { display: flex; flex-direction: column; gap: 14px; animation: rise 200ms ease; }
 .sheet::backdrop { background: rgba(0, 0, 0, 0.32); animation: fade-in 200ms ease; }
 .sheet-title { font-size: 20px; font-weight: 700; }
+.sheet-sub { margin: 4px 0 0; font-size: 15px; font-weight: 700; }
+.sheet-section { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.or { text-align: center; font-size: 14px; margin: 4px 0 -2px; }
+.bio-on { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bio-on .tag { color: var(--accent-text); background: var(--accent-soft); }
 .sheet-actions { display: flex; gap: 10px; margin-top: 4px; }
 .sheet-actions .btn { flex: 1; }
 

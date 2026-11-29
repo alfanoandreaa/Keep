@@ -47,10 +47,12 @@
 
       <form id="unlock-form" class="stack" hidden novalidate>
         <h2 class="sr-only">Sblocca keep</h2>
+        <button id="bio-unlock" class="btn btn-primary btn-wide" type="button" hidden>Sblocca con Face ID</button>
+        <p id="bio-or" class="or muted" hidden>oppure usa la password</p>
         <label class="field-label" for="unlock-pass">Password master</label>
         <input id="unlock-pass" class="input" type="password" autocomplete="off" required>
         <p id="unlock-error" class="error" role="alert"></p>
-        <button class="btn btn-primary btn-wide" type="submit">Sblocca</button>
+        <button id="unlock-submit" class="btn btn-primary btn-wide" type="submit">Sblocca</button>
         <button class="btn btn-link" type="button" data-go="restore">Ripristina da un backup</button>
       </form>
 
@@ -73,7 +75,7 @@
     <header class="top">
       <p class="logo"><img src="icons/logo.png" alt="keep" width="600" height="245"></p>
       <div class="top-actions">
-        <button id="settings-btn" class="btn btn-ghost" type="button">Backup</button>
+        <button id="settings-btn" class="btn btn-ghost" type="button">Impostazioni</button>
         <button id="lock-btn" class="btn btn-ghost" type="button">Blocca</button>
         <button id="new-btn" class="btn btn-primary btn-new" type="button">+ Nuova voce</button>
       </div>
@@ -118,7 +120,12 @@
   </dialog>
 
   <dialog id="settings-dialog" class="sheet">
-    <h2 class="sheet-title">Backup</h2>
+    <h2 class="sheet-title">Impostazioni</h2>
+    <section class="sheet-section" aria-labelledby="bio-title">
+      <h3 id="bio-title" class="sheet-sub">Sblocco rapido</h3>
+      <div id="bio-box" class="stack"></div>
+    </section>
+    <h3 class="sheet-sub">Backup</h3>
     <div class="warning" role="note">
       Il backup è l'unico modo per recuperare le tue voci se cambi dispositivo o se il browser cancella i dati. Esportalo spesso e tienilo in un posto sicuro (es. iCloud Drive).
     </div>

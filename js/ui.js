@@ -2,6 +2,7 @@ import { categories, labels, templates, label_info, category_name, new_entry, ne
 import { make_password } from "./crypto.js";
 import * as vault from "./vault.js";
 import { parse_text, merge_into } from "./importer.js";
+import { bio_name, bio_possible, bio_on, bio_create, bio_confirm, bio_forget_pending, bio_off } from "./bio.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -611,6 +612,9 @@ export function reset() {
   state.revealed.clear();
   state.touched = new Set();
   gen_target = null;
+  bio_ready = null;
+  bio_forget_pending();
+  $("bio-box").replaceChildren();
   $("search").value = "";
   $("list").replaceChildren();
   $("pane").replaceChildren();
@@ -656,9 +660,103 @@ async function export_backup() {
 
 let pending_import = null;
 
+export function bio_error_text(e) {
+  const n = e && (e.name || "");
+  const m = e && e.message;
+  if (n === "NotAllowedError" || n === "AbortError") return "Operazione annullata.";
+  if (m === "no_prf") return "Questo dispositivo non supporta lo sblocco con " + bio_name() + " per keep. Serve Safari su iOS 18.4+ o macOS 15+ con il Portachiavi iCloud attivo.";
+  if (m === "wrong_password") return "Password sbagliata.";
+  if (n === "InvalidStateError") return "Esiste già una passkey di keep su questo dispositivo. Riprova.";
+  return "Non è stato possibile attivare " + bio_name() + ". Riprova.";
+}
+
+async function render_bio(step, error) {
+  const box = $("bio-box");
+  const fill_box = (...nodes) => box.replaceChildren(...nodes.filter(Boolean));
+  const name = bio_name();
+  const err = error ? el("p", { class: "error", role: "alert", text: error }) : null;
+  if (!(await bio_possible())) {
+    fill_box(el("p", { class: "muted", text: "Questo browser non supporta lo sblocco con " + name + "." }));
+    return;
+  }
+  const on = await bio_on();
+  if (on && !step) {
+    fill_box(
+      el("div", { class: "bio-on" }, [
+        el("span", { text: "Sblocco con " + name }),
+        el("span", { class: "tag", text: "Attivo" })
+      ]),
+      el("button", { class: "btn btn-soft btn-wide", type: "button", text: "Disattiva " + name, onclick: async () => {
+        await bio_off();
+        toast(cap(name) + " disattivato");
+        render_bio();
+      } })
+    );
+    return;
+  }
+  if (step === "pass") {
+    const input = el("input", { id: "bio-pass", class: "input", type: "password", autocomplete: "off", "aria-label": "Password master" });
+    const go = async () => {
+      const btn = box.querySelector(".btn-primary");
+      btn.disabled = true;
+      btn.textContent = "Controllo…";
+      const ok = await vault.check_password(input.value);
+      if (!ok) { render_bio("pass", "Password sbagliata."); return; }
+      bio_ready = input.value;
+      render_bio("create");
+    };
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
+    fill_box(
+      el("p", { class: "muted", text: "Per attivarlo conferma la password master." }),
+      input,
+      err,
+      el("div", { class: "sheet-actions" }, [
+        el("button", { class: "btn btn-soft", type: "button", text: "Annulla", onclick: () => { bio_ready = null; render_bio(); } }),
+        el("button", { class: "btn btn-primary", type: "button", text: "Continua", onclick: go })
+      ])
+    );
+    setTimeout(() => input.focus(), 50);
+    return;
+  }
+  if (step === "create" || step === "confirm") {
+    const is_confirm = step === "confirm";
+    fill_box(
+      el("p", { class: "muted", text: is_confirm ? "Ancora un tocco per finire." : "Ora conferma con " + name + "." }),
+      err,
+      el("button", { class: "btn btn-primary btn-wide", type: "button", text: is_confirm ? "Conferma con " + name : "Usa " + name, onclick: async () => {
+        try {
+          if (is_confirm) {
+            await bio_confirm();
+          } else {
+            const res = await bio_create(bio_ready);
+            if (res === "confirm") { render_bio("confirm"); return; }
+          }
+          bio_ready = null;
+          toast(cap(name) + " attivato");
+          render_bio();
+        } catch (e) {
+          render_bio(step, bio_error_text(e));
+        }
+      } }),
+      el("button", { class: "btn btn-link btn-wide", type: "button", text: "Annulla", onclick: () => { bio_ready = null; bio_forget_pending(); render_bio(); } })
+    );
+    return;
+  }
+  fill_box(
+    el("p", { class: "muted", text: "Apri keep con " + name + " invece di scrivere ogni volta la password master. La password resta valida e serve sempre per i backup." }),
+    err,
+    el("button", { class: "btn btn-primary btn-wide", type: "button", text: "Attiva " + name, onclick: () => render_bio("pass") })
+  );
+}
+
+let bio_ready = null;
+
 async function fill_settings() {
   const d = vault.data();
   if (!d) return;
+  bio_ready = null;
+  bio_forget_pending();
+  render_bio();
   $("info-backup").textContent = d.last_backup
     ? new Date(d.last_backup).toLocaleString("it-IT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
     : "Mai";
@@ -780,6 +878,7 @@ export function setup_ui() {
 
   $("settings-btn").addEventListener("click", () => { fill_settings(); $("settings-dialog").showModal(); });
   $("settings-close").addEventListener("click", () => $("settings-dialog").close());
+  $("settings-dialog").addEventListener("close", () => { bio_ready = null; bio_forget_pending(); $("bio-box").replaceChildren(); });
   $("export-btn").addEventListener("click", () => export_backup().catch(() => toast("Esportazione non riuscita")));
   $("import-btn").addEventListener("click", () => { $("import-file").value = ""; $("import-file").click(); });
   $("import-file").addEventListener("change", async (ev) => {

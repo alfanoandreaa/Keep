@@ -84,3 +84,14 @@ export async function replace_with(opened) {
   await save();
   await ask_persist();
 }
+
+export async function check_password(password) {
+  const r = await load_record();
+  if (!is_record(r)) return false;
+  try {
+    await open_with_password(password, r);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
