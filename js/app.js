@@ -59,10 +59,10 @@ async function on_setup(ev) {
   const p1 = $("setup-pass").value;
   const p2 = $("setup-pass2").value;
   const err = $("setup-error");
-  if (p1.length < 8) { err.textContent = "usa almeno 8 caratteri, meglio 12 o più."; return; }
-  if (p1 !== p2) { err.textContent = "le due password non coincidono."; return; }
-  if (!$("setup-ok").checked) { err.textContent = "conferma di aver capito che la password non è recuperabile."; return; }
-  busy(form, true, "creo il vault…");
+  if (p1.length < 8) { err.textContent = "Usa almeno 8 caratteri, meglio 12 o più."; return; }
+  if (p1 !== p2) { err.textContent = "Le due password non coincidono."; return; }
+  if (!$("setup-ok").checked) { err.textContent = "Conferma di aver capito che la password non è recuperabile."; return; }
+  busy(form, true, "Creo il vault…");
   try {
     await vault.create(p1);
     has_data = true;
@@ -79,8 +79,8 @@ async function on_unlock(ev) {
   const form = ev.target;
   const err = $("unlock-error");
   const pass = $("unlock-pass").value;
-  if (!pass) { err.textContent = "scrivi la password master."; return; }
-  busy(form, true, "sblocco…");
+  if (!pass) { err.textContent = "Scrivi la password master."; return; }
+  busy(form, true, "Sblocco…");
   try {
     await vault.unlock(pass);
     enter_app();
@@ -96,7 +96,7 @@ async function on_restore(ev) {
   ev.preventDefault();
   const form = ev.target;
   const err = $("restore-error");
-  busy(form, true, "ripristino…");
+  busy(form, true, "Ripristino…");
   try {
     const record = vault.parse_backup(await read_file($("restore-file").files[0]));
     const opened = await vault.read_backup(record, $("restore-pass").value);

@@ -22,6 +22,11 @@ let clip_timer = null;
 let toast_timer = null;
 let gen_target = null;
 
+export function cap(text) {
+  const s = String(text || "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function el(tag, props, children) {
   const node = document.createElement(tag);
   if (props) {
@@ -109,7 +114,7 @@ function subtitle(entry) {
   const plain = entry.fields.find((f) => !f.secret && f.value && (f.label === "username" || f.label === "email"));
   if (plain) return plain.value;
   const any = entry.fields.find((f) => !f.secret && f.value && label_info(f.label).kind !== "note");
-  if (any) return any.label + ": " + (label_info(any.label).kind === "date" ? format_date(any.value) : any.value);
+  if (any) return cap(any.label) + ": " + (label_info(any.label).kind === "date" ? format_date(any.value) : any.value);
   const n = entry.fields.length;
   return n === 1 ? "1 campo" : n + " campi";
 }
@@ -132,7 +137,7 @@ function render_filters() {
     type: "button",
     role: "radio",
     "aria-checked": state.filter === c.id ? "true" : "false",
-    text: c.name,
+    text: cap(c.name),
     onclick: () => { state.filter = c.id; render_filters(); render_list(); }
   })));
 }
@@ -148,13 +153,13 @@ export function render_list() {
 
   if (all.length === 0) {
     list.replaceChildren(el("li", { class: "empty" }, [
-      el("p", { text: "ancora niente qui." }),
-      el("p", { class: "muted", text: "aggiungi la tua prima voce con + nuova voce." })
+      el("p", { text: "Ancora niente qui." }),
+      el("p", { class: "muted", text: "Aggiungi la tua prima voce con + Nuova voce." })
     ]));
     return;
   }
   if (shown.length === 0) {
-    list.replaceChildren(el("li", { class: "empty" }, el("p", { class: "muted", text: "nessuna voce trovata." })));
+    list.replaceChildren(el("li", { class: "empty" }, el("p", { class: "muted", text: "Nessuna voce trovata." })));
     return;
   }
   list.replaceChildren(...shown.map((e) => el("li", null, el("button", {
@@ -164,10 +169,10 @@ export function render_list() {
     onclick: () => open_entry(e.id)
   }, [
     el("span", { class: "item-main" }, [
-      el("span", { class: "item-title", text: e.title || "senza titolo" }),
+      el("span", { class: "item-title", text: e.title || "Senza titolo" }),
       el("span", { class: "item-sub", text: subtitle(e) })
     ]),
-    el("span", { class: "tag", text: category_name(e.category) })
+    el("span", { class: "tag", text: cap(category_name(e.category)) })
   ]))));
 }
 
@@ -199,7 +204,7 @@ export function render_pane() {
   } else {
     state.view = "list";
     state.selected = null;
-    pane.replaceChildren(el("div", { class: "empty empty-pane" }, el("p", { class: "muted", text: "seleziona una voce o creane una nuova." })));
+    pane.replaceChildren(el("div", { class: "empty empty-pane" }, el("p", { class: "muted", text: "Seleziona una voce o creane una nuova." })));
     show_pane(false);
   }
   $("app").classList.toggle("editing", state.view === "edit");
@@ -229,7 +234,7 @@ function go_list() {
 }
 
 function ask_discard() {
-  return confirm_box("scartare le modifiche?", "le modifiche non salvate andranno perse.", "scarta", true);
+  return confirm_box("Scartare le modifiche?", "Le modifiche non salvate andranno perse.", "Scarta", true);
 }
 
 function display_value(field) {
@@ -247,15 +252,15 @@ function render_detail(entry) {
     const copy_btn = el("button", {
       class: "btn btn-small",
       type: "button",
-      "aria-label": "copia " + f.label,
-      text: "copia",
+      "aria-label": "Copia " + f.label,
+      text: "Copia",
       onclick: async (ev) => {
         const b = ev.currentTarget;
         await copy_text(f.value);
-        b.textContent = "copiato";
+        b.textContent = "Copiato";
         b.classList.add("btn-done");
-        setTimeout(() => { b.textContent = "copia"; b.classList.remove("btn-done"); }, 1200);
-        toast("copiato · si cancella tra 30 secondi");
+        setTimeout(() => { b.textContent = "Copia"; b.classList.remove("btn-done"); }, 1200);
+        toast("Copiato · si cancella tra 30 secondi");
       }
     });
     const value_span = el("span", { class: value_class, text: shown ? display_value(f) : "••••••••" });
@@ -263,8 +268,8 @@ function render_detail(entry) {
       class: "btn btn-small btn-soft",
       type: "button",
       "aria-pressed": shown ? "true" : "false",
-      "aria-label": (shown ? "nascondi " : "mostra ") + f.label,
-      text: shown ? "nascondi" : "mostra",
+      "aria-label": (shown ? "Nascondi " : "Mostra ") + f.label,
+      text: shown ? "Nascondi" : "Mostra",
       onclick: (ev) => {
         const b = ev.currentTarget;
         const now = !state.revealed.has(f.id);
@@ -272,14 +277,14 @@ function render_detail(entry) {
         else state.revealed.delete(f.id);
         value_span.textContent = now ? display_value(f) : "••••••••";
         value_span.classList.toggle("row-hidden", !now);
-        b.textContent = now ? "nascondi" : "mostra";
+        b.textContent = now ? "Nascondi" : "Mostra";
         b.setAttribute("aria-pressed", now ? "true" : "false");
-        b.setAttribute("aria-label", (now ? "nascondi " : "mostra ") + f.label);
+        b.setAttribute("aria-label", (now ? "Nascondi " : "Mostra ") + f.label);
       }
     }) : null;
     return el("li", { class: "row" }, [
       el("div", { class: "row-text" }, [
-        el("span", { class: "row-label", text: f.label }),
+        el("span", { class: "row-label", text: cap(f.label) }),
         value_span
       ]),
       el("div", { class: "row-actions" }, [eye_btn, copy_btn])
@@ -288,31 +293,31 @@ function render_detail(entry) {
 
   return el("article", { class: "detail fade" }, [
     el("div", { class: "pane-bar" }, [
-      el("button", { class: "btn btn-ghost back", type: "button", text: "‹ voci", onclick: go_list }),
+      el("button", { class: "btn btn-ghost back", type: "button", text: "‹ Voci", onclick: go_list }),
       el("span", { class: "spacer" }),
-      el("button", { class: "btn btn-soft", type: "button", text: "modifica", onclick: () => start_edit(entry) })
+      el("button", { class: "btn btn-soft", type: "button", text: "Modifica", onclick: () => start_edit(entry) })
     ]),
     el("header", { class: "detail-head" }, [
-      el("h2", { class: "detail-title", tabindex: "-1", text: entry.title || "senza titolo" }),
-      el("span", { class: "tag", text: category_name(entry.category) })
+      el("h2", { class: "detail-title", tabindex: "-1", text: entry.title || "Senza titolo" }),
+      el("span", { class: "tag", text: cap(category_name(entry.category)) })
     ]),
     rows.length
       ? el("ul", { class: "card rows" }, rows)
-      : el("div", { class: "card empty" }, el("p", { class: "muted", text: "nessun campo. tocca modifica per aggiungerne." })),
-    el("p", { class: "meta muted", text: "modificata il " + new Date(entry.updated).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }) }),
-    el("button", { class: "btn btn-link btn-link-danger", type: "button", text: "elimina voce", onclick: () => delete_entry(entry) })
+      : el("div", { class: "card empty" }, el("p", { class: "muted", text: "Nessun campo. Tocca Modifica per aggiungerne." })),
+    el("p", { class: "meta muted", text: "Modificata il " + new Date(entry.updated).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }) }),
+    el("button", { class: "btn btn-link btn-link-danger", type: "button", text: "Elimina voce", onclick: () => delete_entry(entry) })
   ]);
 }
 
 async function delete_entry(entry) {
-  const ok = await confirm_box("eliminare " + (entry.title || "questa voce") + "?", "la voce verrà eliminata da questo dispositivo. non si può annullare.", "elimina", true);
+  const ok = await confirm_box("Eliminare " + (entry.title || "questa voce") + "?", "La voce verrà eliminata da questo dispositivo. Non si può annullare.", "Elimina", true);
   if (!ok) return;
   const d = vault.data();
   d.entries = d.entries.filter((e) => e.id !== entry.id);
   await vault.save();
   state.dirty = false;
   go_list();
-  toast("voce eliminata");
+  toast("Voce eliminata");
 }
 
 export function start_new() {
@@ -354,7 +359,7 @@ async function save_edit() {
   d.title = d.title.trim();
   const err = $("pane").querySelector("#edit-error");
   if (!d.title) {
-    err.textContent = "scrivi un titolo, es. revolut.";
+    err.textContent = "Scrivi un titolo, es. Revolut.";
     $("pane").querySelector("#edit-title").focus();
     return;
   }
@@ -374,7 +379,7 @@ async function save_edit() {
   state.revealed.clear();
   render_list();
   render_pane();
-  toast("salvato");
+  toast("Salvato");
 }
 
 function mark_dirty() {
@@ -390,7 +395,7 @@ function value_input(field, index) {
     autocomplete: "off",
     autocapitalize: "off",
     spellcheck: "false",
-    "aria-label": "valore di " + (field.label || "campo " + (index + 1)),
+    "aria-label": "Valore di " + (field.label || "campo " + (index + 1)),
     oninput: (ev) => { field.value = ev.target.value; mark_dirty(); }
   };
   if (kind === "note") {
@@ -415,18 +420,18 @@ function render_field_editor(field, index) {
   const tools = [];
   if (field.secret && kind !== "note") {
     tools.push(el("button", {
-      class: "btn btn-small btn-soft", type: "button", text: "mostra", "aria-pressed": "false",
+      class: "btn btn-small btn-soft", type: "button", text: "Mostra", "aria-pressed": "false",
       onclick: (ev) => {
         const hidden = input.type === "password";
         input.type = hidden ? "text" : "password";
-        ev.currentTarget.textContent = hidden ? "nascondi" : "mostra";
+        ev.currentTarget.textContent = hidden ? "Nascondi" : "Mostra";
         ev.currentTarget.setAttribute("aria-pressed", hidden ? "true" : "false");
       }
     }));
   }
   if (kind === "password") {
     tools.push(el("button", {
-      class: "btn btn-small btn-soft", type: "button", text: "genera",
+      class: "btn btn-small btn-soft", type: "button", text: "Genera",
       onclick: () => open_generator((pw) => { field.value = pw; input.value = pw; mark_dirty(); })
     }));
   }
@@ -437,12 +442,12 @@ function render_field_editor(field, index) {
         id: label_id,
         class: "input input-label",
         type: "text",
-        value: field.label,
+        value: cap(field.label),
         list: "label-list",
-        placeholder: "etichetta",
+        placeholder: "Etichetta",
         autocomplete: "off",
-        autocapitalize: "off",
-        "aria-label": "etichetta del campo " + (index + 1),
+        autocapitalize: "sentences",
+        "aria-label": "Etichetta del campo " + (index + 1),
         oninput: (ev) => { field.label = ev.target.value; mark_dirty(); },
         onchange: () => {
           if (!state.touched.has(field.id)) field.secret = label_info(field.label).secret;
@@ -455,13 +460,13 @@ function render_field_editor(field, index) {
           checked: field.secret,
           onchange: (ev) => { field.secret = ev.target.checked; state.touched.add(field.id); mark_dirty(); render_fields(); }
         }),
-        el("span", { text: "segreto" })
+        el("span", { text: "Segreto" })
       ]),
       el("button", {
         class: "btn btn-small btn-soft btn-remove",
         type: "button",
-        "aria-label": "rimuovi campo " + (field.label || index + 1),
-        text: "rimuovi",
+        "aria-label": "Rimuovi campo " + (field.label || index + 1),
+        text: "Rimuovi",
         onclick: () => {
           state.draft.fields = state.draft.fields.filter((f) => f.id !== field.id);
           mark_dirty();
@@ -478,7 +483,7 @@ function render_fields() {
   const box = $("pane").querySelector("#edit-fields");
   if (!box) return;
   const items = state.draft.fields.map(render_field_editor);
-  if (!items.length) items.push(el("li", { class: "empty" }, el("p", { class: "muted", text: "nessun campo. aggiungine uno qui sotto." })));
+  if (!items.length) items.push(el("li", { class: "empty" }, el("p", { class: "muted", text: "Nessun campo. Aggiungine uno qui sotto." })));
   box.replaceChildren(...items);
 }
 
@@ -497,21 +502,21 @@ function render_editor() {
   const d = state.draft;
   const head = [
     el("div", { class: "pane-bar" }, [
-      el("button", { class: "btn btn-ghost", type: "button", text: "annulla", onclick: cancel_edit }),
-      el("span", { class: "pane-bar-title", text: state.is_new ? "nuova voce" : "modifica" }),
-      el("button", { class: "btn btn-primary", type: "button", text: "salva", onclick: save_edit })
+      el("button", { class: "btn btn-ghost", type: "button", text: "Annulla", onclick: cancel_edit }),
+      el("span", { class: "pane-bar-title", text: state.is_new ? "Nuova voce" : "Modifica" }),
+      el("button", { class: "btn btn-primary", type: "button", text: "Salva", onclick: save_edit })
     ])
   ];
 
   const template_box = state.is_new ? el("div", { class: "block" }, [
-    el("p", { class: "field-label", text: "tipo" }),
-    el("div", { class: "chips chips-wrap", role: "group", "aria-label": "tipo di voce" }, templates.map((t) => el("button", {
-      class: "chip" + (state.template === t.name ? " chip-on" : ""), type: "button", text: t.name,
+    el("p", { class: "field-label", text: "Tipo" }),
+    el("div", { class: "chips chips-wrap", role: "group", "aria-label": "Tipo di voce" }, templates.map((t) => el("button", {
+      class: "chip" + (state.template === t.name ? " chip-on" : ""), type: "button", text: cap(t.name),
       "aria-pressed": state.template === t.name ? "true" : "false",
       onclick: () => {
         state.template = t.name;
         const values = {};
-        for (const f of d.fields) if (f.value) values[f.label] = f.value;
+        for (const f of d.fields) if (f.value) values[f.label.trim().toLowerCase()] = f.value;
         d.category = t.category;
         d.fields = t.fields.map((name) => {
           const f = new_field(name);
@@ -525,13 +530,13 @@ function render_editor() {
   ]) : null;
 
   const cat_box = el("div", { class: "block" }, [
-    el("p", { class: "field-label", id: "cat-label", text: "categoria" }),
+    el("p", { class: "field-label", id: "cat-label", text: "Categoria" }),
     el("div", { class: "chips chips-wrap", role: "radiogroup", "aria-labelledby": "cat-label" }, categories.map((c) => el("button", {
       class: "chip" + (d.category === c.id ? " chip-on" : ""),
       type: "button",
       role: "radio",
       "aria-checked": d.category === c.id ? "true" : "false",
-      text: c.name,
+      text: cap(c.name),
       onclick: (ev) => {
         d.category = c.id;
         mark_dirty();
@@ -545,33 +550,33 @@ function render_editor() {
   ]);
 
   const add_box = el("div", { class: "block" }, [
-    el("p", { class: "field-label", text: "aggiungi campo" }),
+    el("p", { class: "field-label", text: "Aggiungi campo" }),
     el("div", { class: "chips chips-wrap" }, labels.map((l) => el("button", {
-      class: "chip chip-add", type: "button", text: "+ " + l.name, onclick: () => add_field(l.name)
-    })).concat([el("button", { class: "chip chip-add", type: "button", text: "+ personalizzata", onclick: () => add_field("") })]))
+      class: "chip chip-add", type: "button", text: "+ " + cap(l.name), onclick: () => add_field(l.name)
+    })).concat([el("button", { class: "chip chip-add", type: "button", text: "+ Personalizzata", onclick: () => add_field("") })]))
   ]);
 
   return el("div", { class: "editor fade" }, head.concat([
     template_box,
     el("div", { class: "block" }, [
-      el("label", { class: "field-label", for: "edit-title", text: "titolo" }),
+      el("label", { class: "field-label", for: "edit-title", text: "Titolo" }),
       el("input", {
-        id: "edit-title", class: "input input-title", type: "text", value: d.title, placeholder: "es. revolut",
-        autocomplete: "off", autocapitalize: "off",
+        id: "edit-title", class: "input input-title", type: "text", value: d.title, placeholder: "es. Revolut",
+        autocomplete: "off", autocapitalize: "sentences",
         oninput: (ev) => { d.title = ev.target.value; mark_dirty(); $("pane").querySelector("#edit-error").textContent = ""; }
       }),
       el("p", { id: "edit-error", class: "error", role: "alert" })
     ]),
     cat_box,
     el("div", { class: "block" }, [
-      el("p", { class: "field-label", text: "campi" }),
+      el("p", { class: "field-label", text: "Campi" }),
       el("ul", { id: "edit-fields", class: "edit-fields" }, d.fields.length
         ? d.fields.map(render_field_editor)
-        : [el("li", { class: "empty" }, el("p", { class: "muted", text: "nessun campo. aggiungine uno qui sotto." }))])
+        : [el("li", { class: "empty" }, el("p", { class: "muted", text: "Nessun campo. Aggiungine uno qui sotto." }))])
     ]),
     add_box,
-    !state.is_new ? el("button", { class: "btn btn-link btn-link-danger", type: "button", text: "elimina voce", onclick: () => delete_entry(find_entry(d.id) || d) }) : null,
-    el("datalist", { id: "label-list" }, labels.map((l) => el("option", { value: l.name })))
+    !state.is_new ? el("button", { class: "btn btn-link btn-link-danger", type: "button", text: "Elimina voce", onclick: () => delete_entry(find_entry(d.id) || d) }) : null,
+    el("datalist", { id: "label-list" }, labels.map((l) => el("option", { value: cap(l.name) })))
   ]));
 }
 
@@ -636,13 +641,13 @@ async function export_backup() {
   if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
-      toast("backup pronto");
+      toast("Backup pronto");
     } catch (e) {
       if (e.name !== "AbortError") download(name, text);
     }
   } else {
     download(name, text);
-    toast("backup scaricato");
+    toast("Backup scaricato");
   }
   fill_settings();
 }
@@ -654,11 +659,11 @@ async function fill_settings() {
   if (!d) return;
   $("info-backup").textContent = d.last_backup
     ? new Date(d.last_backup).toLocaleString("it-IT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
-    : "mai";
+    : "Mai";
   $("info-count").textContent = String(d.entries.length);
   let persisted = false;
   try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; } catch (e) {}
-  $("info-persist").textContent = persisted ? "attiva" : "non garantita";
+  $("info-persist").textContent = persisted ? "Attiva" : "Non garantita";
 }
 
 export async function read_file(file) {
@@ -669,10 +674,10 @@ export async function read_file(file) {
 
 export function error_text(e) {
   const m = e && e.message;
-  if (m === "wrong_password") return "password sbagliata.";
-  if (m === "bad_file") return "questo file non è un backup di keep.";
-  if (m === "no_file") return "scegli un file di backup.";
-  return "qualcosa è andato storto. riprova.";
+  if (m === "wrong_password") return "Password sbagliata.";
+  if (m === "bad_file") return "Questo file non è un backup di Keep.";
+  if (m === "no_file") return "Scegli un file di backup.";
+  return "Qualcosa è andato storto. Riprova.";
 }
 
 export function setup_ui() {
@@ -694,7 +699,7 @@ export function setup_ui() {
 
   $("settings-btn").addEventListener("click", () => { fill_settings(); $("settings-dialog").showModal(); });
   $("settings-close").addEventListener("click", () => $("settings-dialog").close());
-  $("export-btn").addEventListener("click", () => export_backup().catch(() => toast("esportazione non riuscita")));
+  $("export-btn").addEventListener("click", () => export_backup().catch(() => toast("Esportazione non riuscita")));
   $("import-btn").addEventListener("click", () => { $("import-file").value = ""; $("import-file").click(); });
   $("import-file").addEventListener("change", async (ev) => {
     try {
@@ -723,7 +728,7 @@ export function setup_ui() {
       $("import-dialog").close();
       reset();
       show_app();
-      toast("backup importato · " + vault.data().entries.length + " voci");
+      toast("Backup importato · " + vault.data().entries.length + " voci");
     } catch (e) {
       $("import-error").textContent = error_text(e);
     } finally {
