@@ -1,6 +1,7 @@
 import { categories, labels, templates, label_info, category_name, new_entry, new_field, format_date, format_key } from "./data.js";
 import { make_password } from "./crypto.js";
 import * as vault from "./vault.js";
+import { svc_icon } from "./icons.js";
 import { parse_text, merge_into } from "./importer.js";
 import { bio_name, bio_possible, bio_on, bio_create, bio_confirm, bio_forget_pending, bio_off } from "./bio.js";
 
@@ -171,6 +172,7 @@ export function render_list() {
     "aria-current": state.selected === e.id ? "true" : null,
     onclick: () => open_entry(e.id)
   }, [
+    svc_icon(e.title),
     el("span", { class: "item-main" }, [
       el("span", { class: "item-title", text: e.title || "Senza titolo" }),
       el("span", { class: "item-sub", text: subtitle(e) })
@@ -301,6 +303,7 @@ function render_detail(entry) {
       el("button", { class: "btn btn-soft", type: "button", text: "Modifica", onclick: () => start_edit(entry) })
     ]),
     el("header", { class: "detail-head" }, [
+      svc_icon(entry.title, "lg"),
       el("h2", { class: "detail-title", tabindex: "-1", text: entry.title || "Senza titolo" }),
       el("span", { class: "tag", text: cap(category_name(entry.category)) })
     ]),
@@ -563,11 +566,19 @@ function render_editor() {
     template_box,
     el("div", { class: "block" }, [
       el("label", { class: "field-label", for: "edit-title", text: "Titolo" }),
-      el("input", {
-        id: "edit-title", class: "input input-title", type: "text", value: d.title, placeholder: "es. Revolut",
-        autocomplete: "off", autocapitalize: "sentences",
-        oninput: (ev) => { d.title = ev.target.value; mark_dirty(); $("pane").querySelector("#edit-error").textContent = ""; }
-      }),
+      el("div", { class: "title-row" }, [
+        el("span", { id: "edit-svc", class: "svc-slot" }, svc_icon(d.title, "md")),
+        el("input", {
+          id: "edit-title", class: "input input-title", type: "text", value: d.title, placeholder: "es. Revolut",
+          autocomplete: "off", autocapitalize: "sentences",
+          oninput: (ev) => {
+            d.title = ev.target.value;
+            mark_dirty();
+            $("edit-svc").replaceChildren(svc_icon(d.title, "md"));
+            $("pane").querySelector("#edit-error").textContent = "";
+          }
+        })
+      ]),
       el("p", { id: "edit-error", class: "error", role: "alert" })
     ]),
     cat_box,

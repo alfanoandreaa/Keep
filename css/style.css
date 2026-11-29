@@ -498,3 +498,24 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.svc {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.25);
+  user-select: none;
+}
+.svc-glyph { width: 60%; height: 60%; }
+.svc-plain { background: var(--soft); color: var(--muted); box-shadow: none; }
+.svc-md { width: 44px; height: 44px; }
+.svc-lg { width: 64px; height: 64px; border-radius: 16px; font-size: 26px; }
+.title-row { display: flex; align-items: center; gap: 12px; }
+.title-row .input { flex: 1; min-width: 0; }
+.svc-slot { display: inline-flex; flex: none; }
