@@ -34,6 +34,12 @@ export function find_key(title) {
     const k = resolve(t);
     if (k) return k;
   }
+  const whole = words.join("");
+  if (whole.length >= 4) {
+    const keys = Object.keys(logos).concat(Object.keys(extra)).sort((a, b) => a.length - b.length);
+    const hit = keys.find((k) => k.startsWith(whole));
+    if (hit) return hit;
+  }
   return null;
 }
 
@@ -79,4 +85,11 @@ export function svc_icon(title, size) {
   node.classList.add("svc-plain");
   node.textContent = first ? first.toUpperCase() : "";
   return node;
+}
+
+export function svc_color(title) {
+  const key = find_key(title);
+  if (key && logos[key]) return "#" + logos[key][1];
+  if (key && extra[key]) return "#" + extra[key][1];
+  return null;
 }

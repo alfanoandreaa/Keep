@@ -1,7 +1,8 @@
 import { categories, labels, templates, label_info, category_name, new_entry, new_field, format_date, format_key } from "./data.js";
 import { make_password } from "./crypto.js";
 import * as vault from "./vault.js";
-import { svc_icon } from "./icons.js";
+import { svc_icon, svc_color } from "./icons.js";
+import { glyph } from "./glyphs.js";
 import { parse_text, merge_into } from "./importer.js";
 import { bio_name, bio_possible, bio_on, bio_create, bio_confirm, bio_forget_pending, bio_off } from "./bio.js";
 
@@ -154,6 +155,7 @@ export function render_list() {
     .filter((e) => matches(e, q))
     .sort((a, b) => (a.title || "").localeCompare(b.title || "", "it", { sensitivity: "base" }));
 
+  list.classList.toggle("list-empty", shown.length === 0);
   if (all.length === 0) {
     list.replaceChildren(el("li", { class: "empty" }, [
       el("p", { text: "Ancora niente qui." }),
@@ -177,7 +179,7 @@ export function render_list() {
       el("span", { class: "item-title", text: e.title || "Senza titolo" }),
       el("span", { class: "item-sub", text: subtitle(e) })
     ]),
-    el("span", { class: "tag", text: cap(category_name(e.category)) })
+    glyph("chevron-right", "chev")
   ]))));
 }
 
@@ -255,26 +257,26 @@ function render_detail(entry) {
     const shown = !f.secret || state.revealed.has(f.id);
     const value_class = "row-value" + (f.secret || kind === "key" || kind === "pin" ? " mono" : "") + (kind === "note" ? " row-note" : "") + (shown ? "" : " row-hidden");
     const copy_btn = el("button", {
-      class: "btn btn-small",
+      class: "icon-btn",
       type: "button",
       "aria-label": "Copia " + f.label,
-      text: "Copia",
+      title: "Copia",
       onclick: async (ev) => {
         const b = ev.currentTarget;
         await copy_text(f.value);
-        b.textContent = "Copiato";
-        b.classList.add("btn-done");
-        setTimeout(() => { b.textContent = "Copia"; b.classList.remove("btn-done"); }, 1200);
-        toast("Copiato · si cancella tra 30 secondi");
+        b.replaceChildren(glyph("check"));
+        b.classList.add("icon-btn-done");
+        setTimeout(() => { b.replaceChildren(glyph("copy")); b.classList.remove("icon-btn-done"); }, 1400);
+        toast("Copiato, si cancella tra 30 secondi");
       }
-    });
+    }, glyph("copy"));
     const value_span = el("span", { class: value_class, text: shown ? display_value(f) : "••••••••" });
     const eye_btn = f.secret ? el("button", {
-      class: "btn btn-small btn-soft",
+      class: "icon-btn",
       type: "button",
       "aria-pressed": shown ? "true" : "false",
       "aria-label": (shown ? "Nascondi " : "Mostra ") + f.label,
-      text: shown ? "Nascondi" : "Mostra",
+      title: shown ? "Nascondi" : "Mostra",
       onclick: (ev) => {
         const b = ev.currentTarget;
         const now = !state.revealed.has(f.id);
@@ -282,11 +284,12 @@ function render_detail(entry) {
         else state.revealed.delete(f.id);
         value_span.textContent = now ? display_value(f) : "••••••••";
         value_span.classList.toggle("row-hidden", !now);
-        b.textContent = now ? "Nascondi" : "Mostra";
+        b.replaceChildren(glyph(now ? "eye-off" : "eye"));
+        b.title = now ? "Nascondi" : "Mostra";
         b.setAttribute("aria-pressed", now ? "true" : "false");
         b.setAttribute("aria-label", (now ? "Nascondi " : "Mostra ") + f.label);
       }
-    }) : null;
+    }, glyph(shown ? "eye-off" : "eye")) : null;
     return el("li", { class: "row" }, [
       el("div", { class: "row-text" }, [
         el("span", { class: "row-label", text: cap(f.label) }),
@@ -296,23 +299,26 @@ function render_detail(entry) {
     ]);
   });
 
-  return el("article", { class: "detail fade" }, [
+  const art = el("article", { class: "detail fade" }, [
     el("div", { class: "pane-bar" }, [
-      el("button", { class: "btn btn-ghost back", type: "button", text: "‹ Voci", onclick: go_list }),
+      el("button", { class: "btn btn-ghost back", type: "button", onclick: go_list }, [glyph("chevron-left", "back-chev"), "Voci"]),
       el("span", { class: "spacer" }),
-      el("button", { class: "btn btn-soft", type: "button", text: "Modifica", onclick: () => start_edit(entry) })
+      el("button", { class: "btn btn-ghost", type: "button", text: "Modifica", onclick: () => start_edit(entry) })
     ]),
-    el("header", { class: "detail-head" }, [
-      svc_icon(entry.title, "lg"),
-      el("h2", { class: "detail-title", tabindex: "-1", text: entry.title || "Senza titolo" }),
-      el("span", { class: "tag", text: cap(category_name(entry.category)) })
+    el("header", { class: "hero" }, [
+      svc_icon(entry.title, "xl"),
+      el("h2", { class: "hero-title", tabindex: "-1", text: entry.title || "Senza titolo" }),
+      el("p", { class: "hero-sub", text: cap(category_name(entry.category)) })
     ]),
     rows.length
-      ? el("ul", { class: "card rows" }, rows)
-      : el("div", { class: "card empty" }, el("p", { class: "muted", text: "Nessun campo. Tocca Modifica per aggiungerne." })),
+      ? el("ul", { class: "group rows" }, rows)
+      : el("div", { class: "group empty" }, el("p", { class: "muted", text: "Nessun campo. Tocca Modifica per aggiungerne." })),
     el("p", { class: "meta muted", text: "Modificata il " + new Date(entry.updated).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }) }),
-    el("button", { class: "btn btn-link btn-link-danger", type: "button", text: "Elimina voce", onclick: () => delete_entry(entry) })
+    el("button", { class: "group group-btn group-btn-danger", type: "button", text: "Elimina voce", onclick: () => delete_entry(entry) })
   ]);
+  const color = svc_color(entry.title);
+  if (color) art.style.setProperty("--brand", color);
+  return art;
 }
 
 async function delete_entry(entry) {
@@ -437,16 +443,17 @@ function render_field_editor(field, index) {
   }
   if (kind === "password") {
     tools.push(el("button", {
-      class: "btn btn-small btn-soft", type: "button", text: "Genera",
+      class: "btn btn-small", type: "button", text: "Genera",
       onclick: () => open_generator((pw) => { field.value = pw; input.value = pw; mark_dirty(); })
     }));
   }
   const label_id = "label-" + field.id;
-  return el("li", { class: "card edit-field" }, [
+  input.classList.add("input-bare");
+  return el("li", { class: "group edit-field" }, [
     el("div", { class: "edit-field-top" }, [
       el("input", {
         id: label_id,
-        class: "input input-label",
+        class: "input input-bare input-label",
         type: "text",
         value: cap(field.label),
         list: "label-list",
@@ -469,16 +476,16 @@ function render_field_editor(field, index) {
         el("span", { text: "Segreto" })
       ]),
       el("button", {
-        class: "btn btn-small btn-soft btn-remove",
+        class: "icon-btn icon-btn-danger",
         type: "button",
         "aria-label": "Rimuovi campo " + (field.label || index + 1),
-        text: "Rimuovi",
+        title: "Rimuovi",
         onclick: () => {
           state.draft.fields = state.draft.fields.filter((f) => f.id !== field.id);
           mark_dirty();
           render_fields();
         }
-      })
+      }, glyph("trash-2"))
     ]),
     input,
     tools.length ? el("div", { class: "edit-field-tools" }, tools) : null
@@ -510,7 +517,7 @@ function render_editor() {
     el("div", { class: "pane-bar" }, [
       el("button", { class: "btn btn-ghost", type: "button", text: "Annulla", onclick: cancel_edit }),
       el("span", { class: "pane-bar-title", text: state.is_new ? "Nuova voce" : "Modifica" }),
-      el("button", { class: "btn btn-primary", type: "button", text: "Salva", onclick: save_edit })
+      el("button", { class: "btn btn-ghost btn-strong", type: "button", text: "Salva", onclick: save_edit })
     ])
   ];
 
@@ -566,10 +573,10 @@ function render_editor() {
     template_box,
     el("div", { class: "block" }, [
       el("label", { class: "field-label", for: "edit-title", text: "Titolo" }),
-      el("div", { class: "title-row" }, [
+      el("div", { class: "group title-row" }, [
         el("span", { id: "edit-svc", class: "svc-slot" }, svc_icon(d.title, "md")),
         el("input", {
-          id: "edit-title", class: "input input-title", type: "text", value: d.title, placeholder: "es. Revolut",
+          id: "edit-title", class: "input input-bare input-title", type: "text", value: d.title, placeholder: "es. Revolut",
           autocomplete: "off", autocapitalize: "sentences",
           oninput: (ev) => {
             d.title = ev.target.value;
@@ -589,7 +596,7 @@ function render_editor() {
         : [el("li", { class: "empty" }, el("p", { class: "muted", text: "Nessun campo. Aggiungine uno qui sotto." }))])
     ]),
     add_box,
-    !state.is_new ? el("button", { class: "btn btn-link btn-link-danger", type: "button", text: "Elimina voce", onclick: () => delete_entry(find_entry(d.id) || d) }) : null,
+    !state.is_new ? el("button", { class: "group group-btn group-btn-danger", type: "button", text: "Elimina voce", onclick: () => delete_entry(find_entry(d.id) || d) }) : null,
     el("datalist", { id: "label-list" }, labels.map((l) => el("option", { value: cap(l.name) })))
   ]));
 }
@@ -857,6 +864,14 @@ async function add_pasted() {
 }
 
 export function setup_ui() {
+  $("settings-btn").replaceChildren(glyph("settings"));
+  $("lock-btn").replaceChildren(glyph("lock"));
+  $("search").before(glyph("search", "search-glyph"));
+  $("new-btn").replaceChildren(glyph("plus"), el("span", { text: "Nuova voce" }));
+  const top = document.querySelector(".top");
+  const on_scroll = () => top.classList.toggle("scrolled", window.scrollY > 4);
+  window.addEventListener("scroll", on_scroll, { passive: true });
+  on_scroll();
   $("paste-btn").addEventListener("click", open_paste);
   $("paste-text").addEventListener("input", () => {
     clearTimeout(paste_timer);

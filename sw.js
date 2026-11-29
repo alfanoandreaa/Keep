@@ -1,4 +1,4 @@
-const version = "keep-v5";
+const version = "keep-v6";
 const files = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const files = [
   "./js/bio.js",
   "./js/icons.js",
   "./js/logos.js",
+  "./js/glyphs.js",
   "./manifest.webmanifest",
   "./icons/logo.png",
   "./icons/favicon-32.png",
