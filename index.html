@@ -15,8 +15,8 @@
   <meta name="description" content="Keep, il tuo password manager personale">
   <title>keep</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="icons/favicon-64.png" sizes="64x64" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/app.js"></script>
@@ -24,10 +24,10 @@
 <body>
   <main id="lock" class="lock" hidden>
     <div class="lock-box">
-      <p class="logo logo-big">keep</p>
+      <h1 class="logo logo-big"><img src="icons/logo.png" alt="keep" width="600" height="245"></h1>
 
       <form id="setup-form" class="stack" hidden novalidate>
-        <h1 class="lock-title">Crea la password master</h1>
+        <h2 class="lock-title">Crea la password master</h2>
         <p class="muted">Cifra tutti i tuoi dati su questo dispositivo. Usala solo qui.</p>
         <label class="field-label" for="setup-pass">Password master</label>
         <input id="setup-pass" class="input" type="password" autocomplete="off" minlength="8" required>
@@ -46,7 +46,7 @@
       </form>
 
       <form id="unlock-form" class="stack" hidden novalidate>
-        <h1 class="sr-only">Sblocca keep</h1>
+        <h2 class="sr-only">Sblocca keep</h2>
         <label class="field-label" for="unlock-pass">Password master</label>
         <input id="unlock-pass" class="input" type="password" autocomplete="off" required>
         <p id="unlock-error" class="error" role="alert"></p>
@@ -55,7 +55,7 @@
       </form>
 
       <form id="restore-form" class="stack" hidden novalidate>
-        <h1 class="lock-title">Ripristina da un backup</h1>
+        <h2 class="lock-title">Ripristina da un backup</h2>
         <p class="muted">Scegli il file di backup e scrivi la password master usata quando l'hai creato. Diventerà la password master di questo dispositivo.</p>
         <label class="field-label" for="restore-file">File di backup</label>
         <input id="restore-file" class="input input-file" type="file" accept=".json,application/json">
@@ -71,7 +71,7 @@
 
   <div id="app" class="app" hidden>
     <header class="top">
-      <p class="logo">keep</p>
+      <p class="logo"><img src="icons/logo.png" alt="keep" width="600" height="245"></p>
       <div class="top-actions">
         <button id="settings-btn" class="btn btn-ghost" type="button">Backup</button>
         <button id="lock-btn" class="btn btn-ghost" type="button">Blocca</button>
