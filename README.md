@@ -8,6 +8,7 @@ password manager personale, minimal, in italiano. web app installabile come pwa 
 - tutte le voci sono cifrate con aes-gcm 256 (iv casuale nuovo a ogni salvataggio) e salvate in indexeddb. sul dispositivo non c'è niente in chiaro
 - la chiave vive solo in memoria mentre keep è sbloccato. si blocca col pulsante "blocca" o da solo dopo 2 minuti senza attività
 - il backup esportato è lo stesso blob cifrato: senza la password master è illeggibile
+- **importa da testo** (dal menu backup): incolli una lista tipo `revolut — pin carta: 1234` o blocchi `nome` + `username: …`, vedi l'anteprima e le voci vengono create e cifrate subito. il testo incollato resta solo in memoria e viene cancellato alla chiusura
 
 ## avvio in locale
 
@@ -30,6 +31,7 @@ js/crypto.js          pbkdf2, aes-gcm, generatore password
 js/storage.js         indexeddb
 js/vault.js           sessione, salvataggio, backup
 js/data.js            categorie, etichette, tipi di voce
+js/importer.js        lettura della lista incollata
 js/ui.js              interfaccia
 js/app.js             avvio, blocco/sblocco, blocco automatico
 sw.js                 cache offline

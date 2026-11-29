@@ -130,6 +130,7 @@
     <div class="stack">
       <button id="export-btn" class="btn btn-primary btn-wide" type="button">Esporta backup cifrato</button>
       <button id="import-btn" class="btn btn-soft btn-wide" type="button">Importa backup</button>
+      <button id="paste-btn" class="btn btn-soft btn-wide" type="button">Importa da testo</button>
       <input id="import-file" type="file" accept=".json,application/json" hidden>
       <button id="settings-close" class="btn btn-link btn-wide" type="button">Chiudi</button>
     </div>
@@ -147,6 +148,18 @@
         <button class="btn btn-danger" type="submit">Sostituisci</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="paste-dialog" class="sheet sheet-wide">
+    <h2 class="sheet-title">Importa da testo</h2>
+    <p class="muted">Incolla la tua lista. Ogni voce può stare su una riga (<span class="mono">Revolut — PIN carta: 1234</span>) oppure su più righe, con il nome sopra e i campi sotto (<span class="mono">Username: …</span>). Il testo resta su questo dispositivo e viene cancellato appena chiudi.</p>
+    <label class="sr-only" for="paste-text">Testo da importare</label>
+    <textarea id="paste-text" class="input mono paste-text" rows="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Incolla qui"></textarea>
+    <div id="paste-preview" class="paste-preview" aria-live="polite"></div>
+    <div class="sheet-actions">
+      <button id="paste-cancel" class="btn btn-soft" type="button">Annulla</button>
+      <button id="paste-add" class="btn btn-primary" type="button" disabled>Aggiungi</button>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

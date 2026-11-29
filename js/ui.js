@@ -1,6 +1,7 @@
 import { categories, labels, templates, label_info, category_name, new_entry, new_field, format_date, format_key } from "./data.js";
 import { make_password } from "./crypto.js";
 import * as vault from "./vault.js";
+import { parse_text, merge_into } from "./importer.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -154,7 +155,8 @@ export function render_list() {
   if (all.length === 0) {
     list.replaceChildren(el("li", { class: "empty" }, [
       el("p", { text: "Ancora niente qui." }),
-      el("p", { class: "muted", text: "Aggiungi la tua prima voce con + Nuova voce." })
+      el("p", { class: "muted", text: "Aggiungi la tua prima voce con + Nuova voce." }),
+      el("button", { class: "btn btn-link", type: "button", text: "Oppure importa da testo", onclick: open_paste })
     ]));
     return;
   }
@@ -680,7 +682,86 @@ export function error_text(e) {
   return "Qualcosa è andato storto. Riprova.";
 }
 
+let paste_result = null;
+let paste_timer = null;
+
+function open_paste() {
+  close_dialogs();
+  $("paste-text").value = "";
+  paste_result = null;
+  render_paste();
+  $("paste-dialog").showModal();
+  $("paste-text").focus();
+}
+
+function render_paste() {
+  const box = $("paste-preview");
+  const add = $("paste-add");
+  const text = $("paste-text").value;
+  if (!text.trim()) {
+    paste_result = null;
+    box.replaceChildren();
+    add.disabled = true;
+    add.textContent = "Aggiungi";
+    return;
+  }
+  paste_result = parse_text(text);
+  const list = paste_result.entries;
+  const existing = entries();
+  const fields = list.reduce((n, e) => n + e.fields.length, 0);
+  const items = list.map((e) => {
+    const twin = existing.some((x) => (x.title || "").toLowerCase() === e.title.toLowerCase());
+    return el("li", { class: "paste-item" }, [
+      el("span", { class: "paste-title" }, [e.title, twin ? el("span", { class: "tag tag-accent", text: "unisci" }) : null]),
+      el("span", { class: "paste-meta", text: cap(category_name(e.category)) + " · " + e.fields.map((f) => cap(f.label)).join(", ") })
+    ]);
+  });
+  const parts = [el("p", { class: "paste-count", text: list.length + (list.length === 1 ? " voce, " : " voci, ") + fields + (fields === 1 ? " campo" : " campi") })];
+  if (items.length) parts.push(el("ul", { class: "paste-list" }, items));
+  if (paste_result.bad.length) {
+    parts.push(el("p", { class: "error", text: paste_result.bad.length === 1 ? "1 riga non riconosciuta:" : paste_result.bad.length + " righe non riconosciute:" }));
+    parts.push(el("ul", { class: "paste-bad" }, paste_result.bad.map((b) => el("li", { text: "riga " + b.line + ": " + b.text.slice(0, 14) + (b.text.length > 14 ? "…" : "") }))));
+  }
+  box.replaceChildren(...parts);
+  add.disabled = list.length === 0;
+  add.textContent = list.length ? "Aggiungi " + list.length + (list.length === 1 ? " voce" : " voci") : "Aggiungi";
+}
+
+async function add_pasted() {
+  if (!paste_result || !paste_result.entries.length) return;
+  const data = vault.data();
+  const res = merge_into(data.entries, paste_result.entries);
+  await vault.save();
+  $("paste-dialog").close();
+  state.view = "list";
+  state.selected = null;
+  state.filter = "tutte";
+  state.query = "";
+  $("search").value = "";
+  render_filters();
+  render_list();
+  render_pane();
+  const bits = [];
+  if (res.added) bits.push(res.added + (res.added === 1 ? " voce aggiunta" : " voci aggiunte"));
+  if (res.updated) bits.push(res.updated + (res.updated === 1 ? " voce aggiornata" : " voci aggiornate"));
+  toast(bits.length ? bits.join(" · ") : "Niente di nuovo da aggiungere");
+}
+
 export function setup_ui() {
+  $("paste-btn").addEventListener("click", open_paste);
+  $("paste-text").addEventListener("input", () => {
+    clearTimeout(paste_timer);
+    paste_timer = setTimeout(render_paste, 120);
+  });
+  $("paste-cancel").addEventListener("click", () => $("paste-dialog").close());
+  $("paste-add").addEventListener("click", () => add_pasted().catch(() => toast("Importazione non riuscita")));
+  $("paste-dialog").addEventListener("close", () => {
+    clearTimeout(paste_timer);
+    $("paste-text").value = "";
+    $("paste-preview").replaceChildren();
+    paste_result = null;
+  });
+
   $("search").addEventListener("input", (ev) => { state.query = ev.target.value; render_list(); });
   $("new-btn").addEventListener("click", start_new);
 
