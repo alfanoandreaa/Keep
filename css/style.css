@@ -225,9 +225,7 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.4; }
   gap: 8px;
   height: calc(var(--top-h) + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  backdrop-filter: saturate(180%) blur(16px);
+  background: var(--bg);
 }
 
 .top .logo { flex: 1; }
@@ -245,7 +243,7 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.4; }
   box-shadow: 0 6px 20px rgba(0, 113, 227, 0.28);
 }
 
-.app.pane-open .btn-new { display: none; }
+.app.editing .btn-new { display: none; }
 
 .layout { padding: 4px max(16px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 
@@ -450,7 +448,7 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.4; }
 @media (min-width: 860px) {
   body { overflow: hidden; }
   .app { height: 100vh; display: flex; flex-direction: column; }
-  .top { position: static; background: var(--bg); padding-left: 28px; padding-right: 20px; }
+  .top { position: static; padding-left: 28px; padding-right: 20px; }
   .btn-new {
     position: static;
     min-height: 40px;
@@ -459,7 +457,7 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.4; }
     font-size: 15px;
     box-shadow: none;
   }
-  .app.pane-open .btn-new { display: inline-flex; }
+  .app.editing .btn-new { display: inline-flex; }
   .layout {
     flex: 1;
     min-height: 0;
@@ -475,6 +473,7 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.4; }
     border-right: 1px solid var(--line);
   }
   .pane, .app.pane-open .pane { display: block; overflow-y: auto; padding: 8px 32px 48px; }
+  .side .chips { flex-wrap: wrap; overflow: visible; }
   .back { display: none; }
   .pane-bar { margin: 0 0 8px; }
   .detail .pane-bar { justify-content: flex-end; }

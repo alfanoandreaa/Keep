@@ -13,6 +13,8 @@ const state = {
   query: "",
   filter: "tutte",
   revealed: new Set(),
+  touched: new Set(),
+  template: null,
   list_scroll: 0
 };
 
@@ -181,8 +183,13 @@ function show_pane(open) {
   }
 }
 
+let last_view = "";
+
 export function render_pane() {
   const pane = $("pane");
+  const view_key = state.view + ":" + (state.view === "edit" ? (state.draft && state.draft.id) : state.selected);
+  const same = view_key === last_view;
+  last_view = view_key;
   if (state.view === "edit") {
     pane.replaceChildren(render_editor());
     show_pane(true);
@@ -196,6 +203,7 @@ export function render_pane() {
     show_pane(false);
   }
   $("app").classList.toggle("editing", state.view === "edit");
+  if (same) for (const n of pane.querySelectorAll(".fade")) n.classList.remove("fade");
 }
 
 function open_entry(id) {
@@ -250,22 +258,29 @@ function render_detail(entry) {
         toast("copiato · si cancella tra 30 secondi");
       }
     });
+    const value_span = el("span", { class: value_class, text: shown ? display_value(f) : "••••••••" });
     const eye_btn = f.secret ? el("button", {
       class: "btn btn-small btn-soft",
       type: "button",
       "aria-pressed": shown ? "true" : "false",
       "aria-label": (shown ? "nascondi " : "mostra ") + f.label,
       text: shown ? "nascondi" : "mostra",
-      onclick: () => {
-        if (state.revealed.has(f.id)) state.revealed.delete(f.id);
-        else state.revealed.add(f.id);
-        render_pane();
+      onclick: (ev) => {
+        const b = ev.currentTarget;
+        const now = !state.revealed.has(f.id);
+        if (now) state.revealed.add(f.id);
+        else state.revealed.delete(f.id);
+        value_span.textContent = now ? display_value(f) : "••••••••";
+        value_span.classList.toggle("row-hidden", !now);
+        b.textContent = now ? "nascondi" : "mostra";
+        b.setAttribute("aria-pressed", now ? "true" : "false");
+        b.setAttribute("aria-label", (now ? "nascondi " : "mostra ") + f.label);
       }
     }) : null;
     return el("li", { class: "row" }, [
       el("div", { class: "row-text" }, [
         el("span", { class: "row-label", text: f.label }),
-        el("span", { class: value_class, text: shown ? display_value(f) : "••••••••", "aria-label": shown ? null : f.label + " nascosto" })
+        value_span
       ]),
       el("div", { class: "row-actions" }, [eye_btn, copy_btn])
     ]);
@@ -307,6 +322,7 @@ export function start_new() {
   }
   state.draft = new_entry(templates[0]);
   state.template = templates[0].name;
+  state.touched = new Set();
   state.is_new = true;
   state.dirty = false;
   state.view = "edit";
@@ -318,6 +334,7 @@ export function start_new() {
 
 function start_edit(entry) {
   state.draft = JSON.parse(JSON.stringify(entry));
+  state.touched = new Set(entry.fields.map((f) => f.id));
   state.is_new = false;
   state.dirty = false;
   state.view = "edit";
@@ -414,7 +431,7 @@ function render_field_editor(field, index) {
     }));
   }
   const label_id = "label-" + field.id;
-  return el("li", { class: "card edit-field fade" }, [
+  return el("li", { class: "card edit-field" }, [
     el("div", { class: "edit-field-top" }, [
       el("input", {
         id: label_id,
@@ -427,13 +444,16 @@ function render_field_editor(field, index) {
         autocapitalize: "off",
         "aria-label": "etichetta del campo " + (index + 1),
         oninput: (ev) => { field.label = ev.target.value; mark_dirty(); },
-        onchange: () => render_fields()
+        onchange: () => {
+          if (!state.touched.has(field.id)) field.secret = label_info(field.label).secret;
+          render_fields();
+        }
       }),
       el("label", { class: "switch" }, [
         el("input", {
           type: "checkbox",
           checked: field.secret,
-          onchange: (ev) => { field.secret = ev.target.checked; mark_dirty(); render_fields(); }
+          onchange: (ev) => { field.secret = ev.target.checked; state.touched.add(field.id); mark_dirty(); render_fields(); }
         }),
         el("span", { text: "segreto" })
       ]),
@@ -467,6 +487,8 @@ function add_field(label) {
   state.draft.fields.push(f);
   mark_dirty();
   render_fields();
+  const items = $("pane").querySelectorAll("#edit-fields > li");
+  if (items.length) items[items.length - 1].classList.add("fade");
   const target = $("pane").querySelector(label ? "#value-" + f.id : "#label-" + f.id);
   if (target) target.focus();
 }
@@ -580,12 +602,14 @@ export function reset() {
   state.query = "";
   state.filter = "tutte";
   state.revealed.clear();
+  state.touched = new Set();
   gen_target = null;
   $("search").value = "";
   $("list").replaceChildren();
   $("pane").replaceChildren();
   $("gen-out").textContent = "";
   $("app").classList.remove("pane-open", "editing");
+  last_view = "";
 }
 
 export function show_app() {
