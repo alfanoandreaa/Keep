@@ -113,7 +113,7 @@
     radial-gradient(46% 34% at 100% 20%, rgba(90, 200, 250, 0.24), transparent 72%),
     radial-gradient(52% 38% at 78% 96%, rgba(88, 86, 214, 0.16), transparent 72%),
     radial-gradient(40% 30% at 0% 66%, rgba(0, 122, 255, 0.1), transparent 72%);
-  --seg-thumb: #ffffff;
+  --seg-thumb: rgba(255, 255, 255, 0.92);
   --svc-edge: rgba(0, 0, 0, 0.08);
   color-scheme: light;
 }
@@ -176,7 +176,7 @@
     radial-gradient(46% 34% at 100% 20%, rgba(64, 156, 255, 0.16), transparent 72%),
     radial-gradient(52% 38% at 78% 96%, rgba(94, 92, 230, 0.2), transparent 72%),
     radial-gradient(40% 30% at 0% 66%, rgba(10, 132, 255, 0.1), transparent 72%);
-  --seg-thumb: #636366;
+  --seg-thumb: rgba(110, 110, 116, 0.78);
   --svc-edge: rgba(255, 255, 255, 0.16);
   color-scheme: dark;
 }
@@ -586,14 +586,22 @@ textarea.input { resize: vertical; min-height: 96px; line-height: 1.42; }
   left: 2px;
   width: 27px;
   height: 27px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: #ffffff;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 1px rgba(0, 0, 0, 0.06);
-  transition: transform var(--d-slow) var(--ease);
+  transform: translateX(var(--kx, 0px)) scale(var(--ks, 1), var(--ksy, 1));
+  transform-origin: left center;
+  transition: transform var(--d-slow) var(--ease-bounce);
 }
 
+.switch input:checked + .switch-ui { --kx: 20px; }
 .switch input:checked + .switch-ui::before { opacity: 1; }
-.switch input:checked + .switch-ui::after { transform: translateX(20px); }
+.switch input:checked + .switch-ui::after { transform-origin: right center; }
+.switch input:active + .switch-ui { --ks: 1.3; --ksy: 1.06; }
+.switch input:active + .switch-ui::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.4));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), inset 0 -1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.18);
+}
 .switch input:focus-visible + .switch-ui { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .seg {
@@ -604,6 +612,7 @@ textarea.input { resize: vertical; min-height: 96px; line-height: 1.42; }
   padding: 3px;
   border-radius: var(--r-md);
   background: var(--fill);
+  touch-action: pan-y;
 }
 
 .seg::before {
@@ -614,11 +623,19 @@ textarea.input { resize: vertical; min-height: 96px; line-height: 1.42; }
   left: 3px;
   width: calc((100% - 6px) / 3);
   border-radius: 9px;
-  background: var(--seg-thumb);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
-  transform: translateX(calc(var(--i) * 100%));
-  transition: transform var(--d-slow) var(--ease);
+  background: var(--glass-spec), var(--seg-thumb);
+  box-shadow: var(--glass-inset), 0 0 0 0.5px var(--glass-edge), 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  transform: translateX(var(--tx, calc(var(--i) * 100%))) scale(var(--sx, 1), var(--sy, 1));
+  transition: transform var(--d-slow) var(--ease-bounce);
 }
+
+.seg.pressing { --sx: 1.06; --sy: 0.92; }
+.seg.pressing::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6), inset 0 -1px 2px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+
+.seg.dragging::before { transition: transform 70ms linear; }
 
 .seg[data-active="light"] { --i: 1; }
 .seg[data-active="dark"] { --i: 2; }
@@ -1158,14 +1175,28 @@ textarea.input { resize: vertical; min-height: 96px; line-height: 1.42; }
   height: var(--tap);
   padding: 0 40px 0 36px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-full);
   background: var(--fill);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.3);
   font: var(--t-body);
   -webkit-appearance: none;
   appearance: none;
 }
 
-.search-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.search::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: var(--r-full);
+  background: var(--glass-border);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.search-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft); }
 .search-input:focus-visible { outline: none; }
 .search-input::placeholder { color: var(--text-2); opacity: 1; }
 .search-input::-webkit-search-cancel-button { -webkit-appearance: none; }
@@ -1728,6 +1759,25 @@ textarea.input { resize: vertical; min-height: 96px; line-height: 1.42; }
 .file-pick:active::after,
 .btn-row:active::after { opacity: 0.1; }
 
+.top-actions .icon-btn:active { transform: scale(1.08); }
+.top-actions .icon-btn { transition: transform var(--d-base) var(--ease-bounce); }
+.top-actions .icon-btn::after {
+  background: var(--glass-spec), var(--glass-bubble);
+  box-shadow: var(--glass-inset), 0 0 0 0.5px var(--glass-edge), 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: scale(0.7);
+  transition: opacity var(--d-base) var(--ease), transform var(--d-base) var(--ease-bounce);
+}
+
+.top-actions .icon-btn:active::after { opacity: 1; transform: scale(1); }
+.lock-warn .btn-small { background: var(--glass-spec), var(--glass-bubble); box-shadow: var(--glass-inset), 0 0 0 0.5px var(--glass-edge); }
+
+@media (hover: hover) {
+  .top-actions .icon-btn:hover::after { opacity: 0.7; transform: scale(0.92); }
+  .btn-new:hover { transform: scale(1.03); }
+  .btn-new:hover::after { opacity: 0.5; }
+  .pane-bar .btn-ghost:hover, .sheet-head .btn-ghost:hover { transform: scale(1.03); }
+}
+
 @media (min-width: 600px) and (max-width: 859px) {
   .side, .pane > * { max-width: 640px; margin-left: auto; margin-right: auto; }
 }
@@ -1827,6 +1877,8 @@ textarea.input { resize: vertical; min-height: 96px; line-height: 1.42; }
 @keyframes sheet-unpop { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn-new:active, .btn-new:hover, .pane-bar .btn-ghost:active, .sheet-head .btn-ghost:active, .top-actions .icon-btn:active { transform: none; }
+  .seg.pressing, .switch input:active + .switch-ui { --sx: 1; --sy: 1; --ks: 1; --ksy: 1; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;

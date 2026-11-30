@@ -1181,8 +1181,8 @@ async function add_pasted() {
   toast(bits.length ? bits.join(" · ") : "Niente di nuovo da aggiungere", bits.length ? "ok" : "info");
 }
 
-function set_theme_seg() {
-  const mode = window.keep_theme ? window.keep_theme.get() : "auto";
+function set_theme_seg(forced) {
+  const mode = forced || (window.keep_theme ? window.keep_theme.get() : "auto");
   const seg = $("theme-seg");
   seg.dataset.active = mode;
   for (const b of seg.querySelectorAll(".seg-btn")) {
@@ -1197,7 +1197,76 @@ function pick_theme(mode) {
   haptic();
   if (document.startViewTransition && !reduced()) document.startViewTransition(apply);
   else apply();
-  set_theme_seg();
+  set_theme_seg(mode);
+}
+
+let seg_dragged = false;
+
+function seg_drag(seg) {
+  const order = ["auto", "light", "dark"];
+  let id = null;
+  let x0 = 0;
+  let last_x = 0;
+  let last_t = 0;
+  let moved = false;
+  let w = 0;
+  let left = 0;
+  let pos = 0;
+  const clear = () => {
+    seg.classList.remove("pressing", "dragging");
+    seg.style.removeProperty("--tx");
+    seg.style.removeProperty("--sx");
+    seg.style.removeProperty("--sy");
+  };
+  seg.addEventListener("pointerdown", (ev) => {
+    if (ev.button > 0) return;
+    const r = seg.getBoundingClientRect();
+    w = (r.width - 6) / 3;
+    left = r.left + 3;
+    id = ev.pointerId;
+    x0 = ev.clientX;
+    last_x = ev.clientX;
+    last_t = performance.now();
+    moved = false;
+    seg_dragged = false;
+    seg.classList.add("pressing");
+  });
+  seg.addEventListener("pointermove", (ev) => {
+    if (ev.pointerId !== id) return;
+    if (!moved && Math.abs(ev.clientX - x0) > 6) {
+      moved = true;
+      seg.classList.add("dragging");
+      try { seg.setPointerCapture(id); } catch (e) {}
+    }
+    if (!moved) return;
+    pos = Math.max(0, Math.min(2 * w, ev.clientX - left - w / 2));
+    seg.style.setProperty("--tx", pos + "px");
+    const now = performance.now();
+    const speed = Math.abs(ev.clientX - last_x) / Math.max(1, now - last_t);
+    last_x = ev.clientX;
+    last_t = now;
+    if (!reduced()) {
+      const sx = 1.06 + Math.min(0.2, speed * 0.12);
+      seg.style.setProperty("--sx", sx.toFixed(3));
+      seg.style.setProperty("--sy", (0.92 - (sx - 1.06) * 0.5).toFixed(3));
+    }
+  });
+  const end = (ev) => {
+    if (ev.pointerId !== id) return;
+    id = null;
+    if (moved) {
+      seg_dragged = true;
+      setTimeout(() => { seg_dragged = false; }, 80);
+      const pick = order[Math.round(pos / w)];
+      clear();
+      if (pick === window.keep_theme.get()) set_theme_seg();
+      else pick_theme(pick);
+    } else {
+      clear();
+    }
+  };
+  seg.addEventListener("pointerup", end);
+  seg.addEventListener("pointercancel", end);
 }
 
 function editing_text(target) {
@@ -1338,11 +1407,15 @@ export function setup_ui() {
   $("gen-dialog").addEventListener("close", () => { $("gen-out").textContent = ""; gen_target = null; });
 
   for (const b of document.querySelectorAll("#theme-seg .seg-btn")) {
-    b.addEventListener("click", () => pick_theme(b.dataset.themeMode));
+    b.addEventListener("click", () => {
+      if (seg_dragged) return;
+      pick_theme(b.dataset.themeMode);
+    });
   }
+  seg_drag($("theme-seg"));
   $("theme-seg").addEventListener("keydown", (ev) => {
     const order = ["auto", "light", "dark"];
-    const i = order.indexOf(window.keep_theme.get());
+    const i = order.indexOf($("theme-seg").dataset.active || window.keep_theme.get());
     let n = -1;
     if (ev.key === "ArrowRight" || ev.key === "ArrowDown") n = (i + 1) % 3;
     if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") n = (i + 2) % 3;
