@@ -23,6 +23,11 @@
     if (meta) meta.setAttribute("content", colors[name]);
   }
 
+  try {
+    var refract = window.CSS && CSS.supports && CSS.supports("backdrop-filter", "url(#glass) blur(1px)") && !!navigator.userAgentData;
+    if (refract) root.classList.add("refract");
+  } catch (e) {}
+
   apply(stored());
   if (mq.addEventListener) mq.addEventListener("change", function () { apply(stored()); });
 
