@@ -27,17 +27,21 @@ la repo è collegata a vercel: ogni push su `main` pubblica in automatico. funzi
 
 ```
 index.html            pagina unica + content security policy
-css/style.css         stile, tema chiaro/scuro automatico
+css/style.css         design system (token), tema chiaro/scuro
 js/crypto.js          pbkdf2, aes-gcm, generatore password
 js/storage.js         indexeddb
 js/vault.js           sessione, salvataggio, backup
 js/data.js            categorie, etichette, tipi di voce
 js/importer.js        lettura della lista incollata
 js/bio.js             sblocco con face id / touch id (passkey + prf)
+js/theme.js           tema automatico/chiaro/scuro, caricato prima del css
 js/ui.js              interfaccia
+js/fx.js              robustezza password, vibrazione, piccoli effetti
+js/sheet.js           pannelli dal basso (apertura, chiusura, trascinamento)
 js/app.js             avvio, blocco/sblocco, blocco automatico
 sw.js                 cache offline
 manifest.webmanifest  pwa
+icons/splash/         schermate di avvio ios (chiaro e scuro)
 vercel.json           header di sicurezza
 ```
 
