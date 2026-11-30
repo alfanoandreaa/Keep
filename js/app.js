@@ -1,5 +1,6 @@
 import * as vault from "./vault.js";
-import { setup_ui, show_app, reset, close_dialogs, clear_clipboard, read_file, error_text, bio_error_text } from "./ui.js";
+import { setup_ui, show_app, reset, close_dialogs, clear_clipboard, read_file, error_text, bio_error_text, set_busy } from "./ui.js";
+import { haptic, shake, set_meter } from "./fx.js";
 import { bio_name, bio_on, bio_possible, bio_password, bio_off } from "./bio.js";
 
 const $ = (id) => document.getElementById(id);
@@ -13,6 +14,7 @@ let bio_busy = false;
 function show_form(name) {
   for (const f of ["setup", "unlock", "restore"]) $(f + "-form").hidden = f !== name;
   for (const e of document.querySelectorAll(".lock .error")) e.textContent = "";
+  for (const i of document.querySelectorAll(".lock [aria-invalid]")) i.removeAttribute("aria-invalid");
   const first = $(name + "-form").querySelector("input");
   if (first) setTimeout(() => first.focus(), 50);
 }
@@ -27,6 +29,10 @@ function show_lock() {
     else i.value = "";
   }
   $("restore-note").hidden = !has_data;
+  for (const i of document.querySelectorAll(".lock input[type=text]")) i.type = "password";
+  for (const b of document.querySelectorAll(".lock .pw-eye")) { b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", "Mostra password"); }
+  set_meter($("setup-meter"), "", meter_hint);
+  show_picked(null);
   show_form(lock_mode);
   refresh_bio_button();
 }
@@ -34,10 +40,10 @@ function show_lock() {
 async function refresh_bio_button() {
   bio_ready_flag = has_data && (await bio_possible()) && (await bio_on());
   const b = $("bio-unlock");
-  b.textContent = "Sblocca con " + bio_name();
+  b.querySelector(".btn-label").textContent = "Sblocca con " + bio_name();
   b.hidden = !bio_ready_flag;
   $("bio-or").hidden = !bio_ready_flag;
-  $("unlock-submit").className = "btn btn-wide " + (bio_ready_flag ? "btn-soft" : "btn-primary");
+  $("unlock-submit").className = "btn btn-lg btn-wide " + (bio_ready_flag ? "btn-soft" : "btn-primary");
   return bio_ready_flag;
 }
 
@@ -56,6 +62,7 @@ async function unlock_with_bio(silent) {
       await bio_off();
       await refresh_bio_button();
       err.textContent = bio_name() + " non è più valido. Sblocca con la password e riattivalo da Impostazioni.";
+      haptic("error");
     } else if (!silent) {
       err.textContent = bio_error_text(e);
     }
@@ -70,8 +77,10 @@ function enter_app() {
   document.body.classList.remove("locked");
   for (const i of document.querySelectorAll(".lock input")) if (i.type !== "checkbox") i.value = "";
   last_activity = Date.now();
+  $("lock-warn").hidden = true;
   reset();
   show_app();
+  show_idle();
 }
 
 function lock_now() {
@@ -83,11 +92,28 @@ function lock_now() {
   show_lock();
 }
 
-function busy(form, on, text) {
-  const b = form.querySelector("[type=submit]");
-  b.disabled = on;
-  if (on) { b.dataset.label = b.textContent; b.textContent = text; }
-  else if (b.dataset.label) b.textContent = b.dataset.label;
+const meter_hint = "Almeno 8 caratteri, meglio 12 o più";
+
+function busy(form, on) {
+  set_busy(form.querySelector("[type=submit]"), on);
+  for (const i of form.querySelectorAll("input")) i.readOnly = on;
+}
+
+function fail(input, err, text) {
+  err.textContent = text;
+  haptic("error");
+  if (input) {
+    input.setAttribute("aria-invalid", "true");
+    shake(input.closest(".field, .check") || input);
+    if (input.tagName === "INPUT" && input.type !== "checkbox") input.focus();
+  }
+}
+
+function show_picked(file) {
+  const pick = document.querySelector(".file-pick");
+  pick.classList.toggle("has-file", !!file);
+  pick.querySelector(".file-pick-name").textContent = file ? file.name : "Scegli il file";
+  pick.querySelector(".file-pick-hint").textContent = file ? Math.max(1, Math.round(file.size / 1024)) + " KB · tocca per cambiare" : "keep-backup-….json";
 }
 
 async function on_setup(ev) {
@@ -96,16 +122,17 @@ async function on_setup(ev) {
   const p1 = $("setup-pass").value;
   const p2 = $("setup-pass2").value;
   const err = $("setup-error");
-  if (p1.length < 8) { err.textContent = "Usa almeno 8 caratteri, meglio 12 o più."; return; }
-  if (p1 !== p2) { err.textContent = "Le due password non coincidono."; return; }
-  if (!$("setup-ok").checked) { err.textContent = "Conferma di aver capito che la password non è recuperabile."; return; }
-  busy(form, true, "Creo il vault…");
+  if (p1.length < 8) { fail($("setup-pass"), err, "Usa almeno 8 caratteri, meglio 12 o più."); return; }
+  if (p1 !== p2) { fail($("setup-pass2"), err, "Le due password non coincidono."); return; }
+  if (!$("setup-ok").checked) { fail($("setup-ok"), err, "Conferma di aver capito che la password non è recuperabile."); return; }
+  busy(form, true);
   try {
     await vault.create(p1);
     has_data = true;
+    haptic("success");
     enter_app();
   } catch (e) {
-    err.textContent = error_text(e);
+    fail(null, err, error_text(e));
   } finally {
     busy(form, false);
   }
@@ -116,13 +143,14 @@ async function on_unlock(ev) {
   const form = ev.target;
   const err = $("unlock-error");
   const pass = $("unlock-pass").value;
-  if (!pass) { err.textContent = "Scrivi la password master."; return; }
-  busy(form, true, "Sblocco…");
+  if (!pass) { fail($("unlock-pass"), err, "Scrivi la password master."); return; }
+  busy(form, true);
   try {
     await vault.unlock(pass);
     enter_app();
   } catch (e) {
-    err.textContent = error_text(e);
+    busy(form, false);
+    fail($("unlock-pass"), err, error_text(e));
     $("unlock-pass").select();
   } finally {
     busy(form, false);
@@ -133,16 +161,18 @@ async function on_restore(ev) {
   ev.preventDefault();
   const form = ev.target;
   const err = $("restore-error");
-  busy(form, true, "Ripristino…");
+  busy(form, true);
   try {
     const record = vault.parse_backup(await read_file($("restore-file").files[0]));
     const opened = await vault.read_backup(record, $("restore-pass").value);
     await vault.replace_with(opened);
     has_data = true;
     await bio_off();
+    haptic("success");
     enter_app();
   } catch (e) {
-    err.textContent = error_text(e);
+    const m = e && e.message;
+    fail(m === "wrong_password" ? $("restore-pass") : document.querySelector(".file-pick"), err, error_text(e));
   } finally {
     busy(form, false);
   }
@@ -154,6 +184,34 @@ function track_activity() {
 
 function check_idle() {
   if (vault.is_open() && Date.now() - last_activity > idle_limit) lock_now();
+}
+
+function show_idle() {
+  check_idle();
+  if (!vault.is_open()) return;
+  const left = Math.max(0, idle_limit - (Date.now() - last_activity));
+  const secs = Math.ceil(left / 1000);
+  const btn = $("lock-btn");
+  btn.style.setProperty("--ring", String(Math.round(100 - (left / idle_limit) * 100)));
+  const urgent = secs <= 30;
+  btn.classList.toggle("urgent", urgent);
+  const when = secs >= 60 ? Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0") : secs + " s";
+  btn.title = "Blocca ora · blocco automatico tra " + when;
+  btn.setAttribute("aria-label", "Blocca ora. Blocco automatico tra " + when);
+  const warn = $("lock-warn");
+  if (urgent && !document.querySelector("dialog[open]")) {
+    $("lock-warn-text").textContent = "Keep si blocca tra " + secs + " s";
+    if (warn.hidden) { warn.hidden = false; haptic(); }
+  } else if (!warn.hidden) {
+    warn.hidden = true;
+  }
+}
+
+function hide_splash() {
+  const s = $("splash");
+  if (!s) return;
+  s.classList.add("out");
+  setTimeout(() => s.remove(), 320);
 }
 
 async function start() {
@@ -171,7 +229,13 @@ async function start() {
     window.addEventListener(name, track_activity, { passive: true, capture: true });
   }
   window.addEventListener("scroll", track_activity, { passive: true, capture: true });
-  setInterval(check_idle, 5000);
+  setInterval(show_idle, 1000);
+  $("lock-warn-stay").addEventListener("click", () => { track_activity(); show_idle(); });
+  $("setup-pass").addEventListener("input", (ev) => set_meter($("setup-meter"), ev.target.value, meter_hint));
+  $("restore-file").addEventListener("change", (ev) => { show_picked(ev.target.files[0] || null); $("restore-error").textContent = ""; });
+  for (const i of document.querySelectorAll(".lock input")) {
+    i.addEventListener("input", () => i.removeAttribute("aria-invalid"));
+  }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     check_idle();
@@ -185,6 +249,7 @@ async function start() {
     has_data = false;
   }
   show_lock();
+  hide_splash();
   if (has_data && (await refresh_bio_button())) unlock_with_bio(true);
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
