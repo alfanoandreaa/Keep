@@ -1,4 +1,4 @@
-const version = "keep-v9";
+const version = "keep-v10";
 const files = [
   "./",
   "./index.html",
@@ -19,6 +19,7 @@ const files = [
   "./js/sheet.js",
   "./manifest.webmanifest",
   "./icons/logo.png",
+  "./icons/key.svg",
   "./icons/favicon-32.png",
   "./icons/favicon-64.png",
   "./icons/apple-touch-icon.png",

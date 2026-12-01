@@ -272,7 +272,14 @@ img, svg { display: block; }
 }
 
 .wordmark-sm { --wm-h: 14px; }
-.wordmark-on-icon { --wm-h: 34%; height: auto; width: 66%; background: #ffffff; }
+.keymark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  -webkit-mask: url("../icons/key.svg") center / 90% no-repeat;
+  mask: url("../icons/key.svg") center / 90% no-repeat;
+}
 
 .app-icon {
   position: relative;
