@@ -1876,6 +1876,108 @@ textarea.input { resize: vertical; min-height: 96px; line-height: 1.42; }
 @keyframes sheet-pop { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes sheet-unpop { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
 
+/* ===== Liquid Glass, controlli iOS 26 =====
+   Forme e comportamenti presi da iOS 26 (e dalla libreria Glisse, solo come riferimento):
+   bottoni a capsula con riflesso, gruppo di icone in alto su vetro, switch e slider
+   con il cursore a capsula che diventa una lente quando lo premi, segmented a capsula.
+   Solo aspetto: nessuna classe o comportamento JS cambia. */
+
+/* Gruppo di icone in alto su una capsula di vetro, come la toolbar di iOS 26.
+   Il vetro sta su ::before, così .top-actions non diventa il riferimento del
+   pulsante "Nuova voce" (position: fixed). */
+.top-actions {
+  position: relative;
+  isolation: isolate;
+  padding: 0 2px;
+  margin-right: var(--s1);
+}
+
+.top-actions::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--r-full);
+  background: var(--glass-spec), var(--glass-bubble);
+  box-shadow: var(--glass-inset), 0 0 0 0.5px var(--glass-edge), 0 2px 10px rgba(0, 0, 0, 0.08);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  pointer-events: none;
+}
+
+/* Bottoni grandi a capsula, con il riflesso del vetro in alto. Il riflesso
+   sparisce prima di metà altezza, così il contrasto del testo resta quello di prima. */
+.btn-lg { border-radius: var(--r-full); }
+
+.btn-primary,
+.btn-danger {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 38%, rgba(255, 255, 255, 0) 50%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 1px rgba(0, 0, 0, 0.18), var(--sh-1);
+}
+
+.btn-primary { background-color: var(--accent-fill); }
+.btn-danger { background-color: var(--red-fill); }
+
+/* Premuti, i controlli di vetro crescono e si illuminano invece di rimpicciolirsi. */
+.btn-lg { transition: transform var(--d-base) var(--ease-bounce), opacity var(--d-fast) var(--ease); }
+.btn-lg:active { transform: scale(1.03); }
+.btn-primary.btn-lg:active::after,
+.btn-danger.btn-lg:active::after {
+  opacity: 1;
+  background: radial-gradient(120% 120% at 50% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%);
+}
+.btn-lg:disabled:active { transform: none; }
+
+/* Switch iOS 26: binario 64x28, cursore a capsula 38x24 che diventa una lente. */
+.switch { width: 64px; height: 28px; }
+.switch-ui { overflow: visible; }
+.switch-ui::before { border-radius: inherit; }
+
+.switch-ui::after {
+  width: 38px;
+  height: 24px;
+  transform-origin: center;
+}
+
+.switch input:checked + .switch-ui { --kx: 22px; }
+.switch input:checked + .switch-ui::after { transform-origin: center; }
+.switch input:active + .switch-ui { --ks: 1.32; --ksy: 1.42; }
+
+/* Segmented a capsula: binario e cursore con i bordi completamente tondi. */
+.seg,
+.seg::before,
+.seg-btn { border-radius: var(--r-full); }
+
+/* Slider iOS 26: cursore a capsula che, trascinato, diventa una lente di vetro. */
+.range::-webkit-slider-thumb {
+  width: 38px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: var(--r-full);
+  transition: transform var(--d-base) var(--ease-bounce), background var(--d-fast) var(--ease);
+}
+
+.range::-moz-range-thumb {
+  width: 38px;
+  height: 24px;
+  border-radius: var(--r-full);
+}
+
+.range:active::-webkit-slider-thumb {
+  transform: scale(1.32, 1.42);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.4));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), inset 0 -1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-lg:active, .range:active::-webkit-slider-thumb { transform: none; }
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .btn-primary, .btn-danger { background-image: none; }
+  .top-actions::before { background: var(--glass-solid); box-shadow: 0 0 0 1px var(--border-strong); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-new:active, .btn-new:hover, .pane-bar .btn-ghost:active, .sheet-head .btn-ghost:active, .top-actions .icon-btn:active { transform: none; }
   .seg.pressing, .switch input:active + .switch-ui { --sx: 1; --sy: 1; --ks: 1; --ksy: 1; }

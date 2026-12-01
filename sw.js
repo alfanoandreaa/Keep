@@ -1,4 +1,4 @@
-const version = "keep-v8";
+const version = "keep-v9";
 const files = [
   "./",
   "./index.html",
